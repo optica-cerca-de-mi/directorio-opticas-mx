@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, Crown, Star, Store, ArrowRight, Shield, Zap, Headphones } from "lucide-react";
+import { Check, Crown, Star, Store, Shield, Zap, Headphones } from "lucide-react";
 import { AdSlot } from "@/components/OptiAdBoost";
 import FooterPublico from "@/components/FooterPublico";
 
@@ -221,7 +221,7 @@ export default function PlanesPage() {
 
                   <Link
                     href={`/login?redirect=/registro/${plan.id}`}
-                    className={`w-full py-3 rounded-lg font-semibold text-center transition-all flex items-center justify-center gap-2 ${
+                    className={`w-full py-3 rounded-lg font-semibold text-center transition-all flex items-center justify-center ${
                       plan.destacado
                         ? "bg-navy-900 hover:bg-navy-800 text-white shadow-lg"
                         : plan.color === "gold"
@@ -230,7 +230,6 @@ export default function PlanesPage() {
                     }`}
                   >
                     {plan.cta}
-                    <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
               );
@@ -353,7 +352,7 @@ export default function PlanesPage() {
         </div>
       </section>
 
-      {/* ✅ OptiAdBoost: Espacio publicitario B2B (Alta intención) */}
+      {/* OptiAdBoost: Espacio publicitario B2B (Alta intención) */}
       <AdSlot slotId="planes-mid" />
 
       {/* CTA Final */}
@@ -367,10 +366,9 @@ export default function PlanesPage() {
           </p>
           <Link
             href="/login?redirect=/registro/free"
-            className="inline-flex items-center gap-2 px-8 py-4 bg-gold-500 hover:bg-gold-400 text-navy-900 font-bold rounded-lg transition-all shadow-lg text-lg"
+            className="inline-flex items-center px-8 py-4 bg-gold-500 hover:bg-gold-400 text-navy-900 font-bold rounded-lg transition-all shadow-lg text-lg"
           >
             Comenzar ahora
-            <ArrowRight className="w-5 h-5" />
           </Link>
         </div>
       </section>
