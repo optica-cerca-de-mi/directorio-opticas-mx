@@ -256,9 +256,10 @@ export default function FichaOptica() {
   useEffect(() => {
     const cargarOptica = async () => {
       if (!params.id) return;
+      const idParam = params.id as string;
       try {
-        // 1. Intentar buscar por ID directo de Firestore
-        const docRef = doc(db, "opticas", params.id as string);
+        // 1. Intentar por ID directo de Firestore
+        const docRef = doc(db, "opticas", idParam);
         const docSnap = await getDoc(docRef);
 
         if (docSnap.exists()) {
@@ -269,27 +270,51 @@ export default function FichaOptica() {
             nombre: data.nombre || data.nombreComercial || "Óptica",
             especialidadesPersonalizadas: data.especialidadesPersonalizadas || [],
           } as OpticaData);
-        } else {
-          // 2. Si no existe por ID, buscar por campo slug
-          const slugQuery = query(
-            collection(db, "opticas"),
-            where("slug", "==", params.id as string)
-          );
-          const slugSnap = await getDocs(slugQuery);
+          return;
+        }
 
-          if (!slugSnap.empty) {
-            const slugDoc = slugSnap.docs[0];
-            const data = slugDoc.data();
+        // 2. No existe por ID: buscar por slug exacto
+        const slugExacto = query(collection(db, "opticas"), where("slug", "==", idParam));
+        const snapExacto = await getDocs(slugExacto);
+
+        if (!snapExacto.empty) {
+          const d = snapExacto.docs[0];
+          const data = d.data();
+          setOptica({
+            id: d.id,
+            ...data,
+            nombre: data.nombre || data.nombreComercial || "Óptica",
+            especialidadesPersonalizadas: data.especialidadesPersonalizadas || [],
+          } as OpticaData);
+          return;
+        }
+
+        // 3. Slug con variantes de "+" y espacio (caso "Premium+ Dalias")
+        const variantes = Array.from(new Set([
+          idParam.replace(/\+/g, " "),
+          idParam.replace(/ /g, "+"),
+          idParam.replace(/\+/g, "plus"),
+        ]));
+
+        for (const v of variantes) {
+          const q = query(collection(db, "opticas"), where("slug", "==", v));
+          const snap = await getDocs(q);
+          if (!snap.empty) {
+            const d = snap.docs[0];
+            const data = d.data();
             setOptica({
-              id: slugDoc.id,
+              id: d.id,
               ...data,
               nombre: data.nombre || data.nombreComercial || "Óptica",
               especialidadesPersonalizadas: data.especialidadesPersonalizadas || [],
             } as OpticaData);
-          } else {
-            setError("Óptica no encontrada");
+            return;
           }
         }
+
+        // 4. Diagnóstico: si nada coincide, registramos qué llegó y qué se buscó
+        console.warn("Ficha: óptica no encontrada. params.id =", idParam, "| variantes probadas:", variantes);
+        setError("Óptica no encontrada");
       } catch (err) {
         console.error("Error al cargar óptica:", err);
         setError("Error al cargar los datos");

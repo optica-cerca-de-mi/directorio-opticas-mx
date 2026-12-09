@@ -61,7 +61,14 @@ export async function POST(req: NextRequest) {
 
     // 7. Preparar datos de la óptica
     const opticaId = crypto.randomUUID();
-    const slug = `${formData.nombre.toLowerCase().replace(/\s+/g, "-")}-${opticaId.slice(0, 6)}`;
+    const slug = `${formData.nombre
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9\s-]/g, "")
+  .replace(/\s+/g, "-")
+  .replace(/-+/g, "-")
+  .replace(/^-|-$/g, "")}-${opticaId.slice(0, 6)}`;
     const esPlanDePago = formData.planSeleccionado !== "free";
 
     const ahoraISO = new Date().toISOString();
