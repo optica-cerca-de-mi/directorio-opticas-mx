@@ -48,9 +48,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const seo = getEspecialidadSEO(params.slug);
+  const { slug } = await params;
+  const seo = getEspecialidadSEO(slug);
   return {
     title: seo?.h1 || `Ópticas especializadas en ${params.slug} | La Óptica Cerca de mí`,
     description:
@@ -73,9 +74,9 @@ function normalizarSlug(texto: string): string {
 export default async function EspecialidadPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const slug = params.slug;
+  const { slug } = await params;
   const seo = getEspecialidadSEO(slug);
 
   // Cargar todas las ópticas
