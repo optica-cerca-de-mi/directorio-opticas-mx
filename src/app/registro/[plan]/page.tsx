@@ -132,8 +132,17 @@ export default function WizardRegistro() {
     obtenerPlanUsuario();
   }, [usuario]);
 
-  const { data: especialidadesData, loading: loadingEspecialidades, error: errorEspecialidades } = useConfig("especialidades");
-  const especialidadesDisponibles = especialidadesData?.items || [];
+  // ✅ Especialidades globales fijas (las 6 del home). No se cargan desde Firestore.
+  const especialidadesDisponibles = [
+    "Optometría General",
+    "Lentes de Contacto",
+    "Lentes Progresivos",
+    "Lentes Antiblue",
+    "Examen de la Vista",
+    "Lentes Solares",
+  ];
+  const loadingEspecialidades = false;
+  const errorEspecialidades = null;
 
   const { data: segurosData, loading: loadingSeguros, error: errorSeguros } = useConfig("seguros");
   const segurosDisponibles = segurosData?.items || [];
