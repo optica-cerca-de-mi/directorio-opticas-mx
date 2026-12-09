@@ -460,9 +460,9 @@ export default function HomePage() {
           </div>
 
           <div className="text-center mt-12">
-            <Link href="/opticas" className="inline-flex items-center gap-2 px-8 py-4 bg-navy-900 hover:bg-navy-800 text-white font-semibold rounded-lg transition-colors shadow-lg">
-              Ver todas las ópticas <ArrowRight className="w-5 h-5" />
-            </Link>
+<Link href="/opticas" className="inline-flex items-center px-8 py-4 bg-navy-900 hover:bg-navy-800 text-white font-semibold rounded-lg transition-colors shadow-lg">
+  Ver todas las ópticas
+</Link>
           </div>
         </div>
       </section>

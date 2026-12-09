@@ -10,7 +10,7 @@ import {
   HelpCircle, Megaphone, Image as ImageIcon, Video,
   Play, ChevronDown, Award
 } from "lucide-react";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";	
 import { db } from "@/lib/firebase";
 import { getPlanConfig, PlanType } from "@/lib/plans-config";
 import JsonLdOptica from '@/components/SEO/JsonLdOptica';
@@ -257,8 +257,10 @@ export default function FichaOptica() {
     const cargarOptica = async () => {
       if (!params.id) return;
       try {
+        // 1. Intentar buscar por ID directo de Firestore
         const docRef = doc(db, "opticas", params.id as string);
         const docSnap = await getDoc(docRef);
+
         if (docSnap.exists()) {
           const data = docSnap.data();
           setOptica({
@@ -268,7 +270,25 @@ export default function FichaOptica() {
             especialidadesPersonalizadas: data.especialidadesPersonalizadas || [],
           } as OpticaData);
         } else {
-          setError("Óptica no encontrada");
+          // 2. Si no existe por ID, buscar por campo slug
+          const slugQuery = query(
+            collection(db, "opticas"),
+            where("slug", "==", params.id as string)
+          );
+          const slugSnap = await getDocs(slugQuery);
+
+          if (!slugSnap.empty) {
+            const slugDoc = slugSnap.docs[0];
+            const data = slugDoc.data();
+            setOptica({
+              id: slugDoc.id,
+              ...data,
+              nombre: data.nombre || data.nombreComercial || "Óptica",
+              especialidadesPersonalizadas: data.especialidadesPersonalizadas || [],
+            } as OpticaData);
+          } else {
+            setError("Óptica no encontrada");
+          }
         }
       } catch (err) {
         console.error("Error al cargar óptica:", err);
