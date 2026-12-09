@@ -19,6 +19,7 @@ import FooterPublico from "@/components/FooterPublico";
 import GoogleLiveBadge from "@/components/GoogleLiveBadge";
 import GoogleMapsModal from "@/components/GoogleMapsModal";
 import { FranklinModule } from "@/components/Franklin";
+import OptiRadarSearch from "@/components/OptiRadarSearch";
 
 // ═══════════════════════════════════════════════════════════════
 // TIPOS
@@ -307,41 +308,46 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════════════════════
-          GRID DE ESPECIALIDADES
-      ═══════════════════════════════════════════════════════════ */}
-      <section className="py-16 md:py-20 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-navy-900 font-display mb-4">
-              Encuentra Especialistas en Salud Visual
-            </h2>
-            <p className="text-gray-600 max-w-2xl mx-auto">
-              Navega por especialidades y encuentra la óptica perfecta para tus necesidades específicas.
-            </p>
-          </div>
+{/* ═══════════════════════════════════════════════════════════
+    GRID DE ESPECIALIDADES + OPTIRADAR
+═══════════════════════════════════════════════════════════ */}
+<section className="py-16 md:py-20 bg-gray-50">
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="text-center mb-12">
+      <h2 className="text-3xl md:text-4xl font-bold text-navy-900 font-display mb-4">
+        Encuentra Especialistas en Salud Visual
+      </h2>
+      <p className="text-gray-600 max-w-2xl mx-auto mb-8">
+        Navega por especialidades o busca la que necesitas con OptiRadar.
+      </p>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {ESPECIALIDADES.map((esp) => {
-              const Icono = esp.icono;
-              return (
-                <Link
-                  key={esp.slug}
-                  href={`/opticas?especialidad=${esp.slug}`}
-                  className="group bg-white rounded-xl p-6 border border-gray-200 hover:border-navy-900 hover:shadow-lg transition-all text-center"
-                >
-                  <div className="w-12 h-12 bg-navy-100 rounded-lg flex items-center justify-center mx-auto mb-3 group-hover:bg-navy-900 transition-colors">
-                    <Icono className="w-6 h-6 text-navy-700 group-hover:text-white transition-colors" />
-                  </div>
-                  <h3 className="text-sm font-semibold text-navy-900 font-display group-hover:text-navy-700 transition-colors">
-                    {esp.nombre}
-                  </h3>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* Buscador OptiRadar */}
+      <div className="max-w-2xl mx-auto mb-12">
+        <OptiRadarSearch />
+      </div>
+    </div>
+
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      {ESPECIALIDADES.map((esp) => {
+        const Icono = esp.icono;
+        return (
+          <Link
+            key={esp.slug}
+            href={`/especialidad/${esp.slug}`}
+            className="group bg-white rounded-xl p-6 border border-gray-200 hover:border-navy-900 hover:shadow-lg transition-all text-center"
+          >
+            <div className="w-12 h-12 bg-navy-100 rounded-lg flex items-center justify-center mx-auto mb-3 group-hover:bg-navy-900 transition-colors">
+              <Icono className="w-6 h-6 text-navy-700 group-hover:text-white transition-colors" />
+            </div>
+            <h3 className="text-sm font-semibold text-navy-900 font-display group-hover:text-navy-700 transition-colors">
+              {esp.nombre}
+            </h3>
+          </Link>
+        );
+      })}
+    </div>
+  </div>
+</section>
 
       {/* ═══════════════════════════════════════════════════════════
           TOP 3 RECOMENDADAS
