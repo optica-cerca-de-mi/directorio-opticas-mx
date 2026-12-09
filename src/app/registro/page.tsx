@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import {
-  Check, Star, Crown, ArrowRight, Sparkles, Store, MapPin, Info
+  Check, Star, Crown, Sparkles, Store, MapPin, Info
 } from "lucide-react";
 
 const planes = [
@@ -60,7 +60,7 @@ export default function RegistroPage() {
         <div className="max-w-4xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 bg-navy-800 text-gold-400 px-4 py-2 rounded-full text-sm font-semibold mb-6">
             <Sparkles className="w-4 h-4" />
-            <span>El mejor Directorio de ópticas en México</span>
+            <span>El mejor Directorio de Ópticas en México</span>
           </div>
           <h1 className="text-3xl md:text-5xl font-bold mb-6 font-display leading-tight">
             Haz crecer tu óptica con <span className="text-gold-400">visibilidad real</span>
@@ -159,9 +159,8 @@ export default function RegistroPage() {
                       </li>
                     ))}
                   </ul>
-                  {/* ✅ CORRECCIÓN 1: Redirige a Login con el plan como destino final */}
-                  <Link href={`/login?redirect=/registro/${plan.id}`} className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-bold text-base transition-all bg-navy-900 hover:bg-navy-800 text-white">
-                    {plan.cta} <ArrowRight className="w-4 h-4" />
+                  <Link href={`/login?redirect=/registro/${plan.id}`} className="w-full inline-flex items-center justify-center py-3 px-6 rounded-xl font-bold text-base transition-all bg-navy-900 hover:bg-navy-800 text-white">
+                    {plan.cta}
                   </Link>
                 </div>
               );
@@ -169,7 +168,7 @@ export default function RegistroPage() {
           </div>
 
           {/* Premium+ Card */}
-          <div className="bg-gradient-to-br from-white to-gold-50/50 rounded-2xl p-6 md:p-8 border-2 border-gold-400 shadow-xl relative">
+          <div className="bg-gradient-to-br from-white to-gold-50/50 rounded-2xl p-6 md:p-8 border-2 border-gold-400 shadow-xl relative pt-12">
             <div className="absolute -top-4 left-1/2 -translate-x-1/2">
               <span className="bg-gold-500 text-white text-xs font-bold px-4 py-1.5 rounded-full flex items-center gap-1 shadow-md">
                 <Crown className="w-3 h-3" /> Recomendado para máximo crecimiento
@@ -196,9 +195,8 @@ export default function RegistroPage() {
                     o ${planPremiumPlus.precioAnual} al año <span className="text-green-600 font-bold bg-green-100 px-2 py-0.5 rounded">({planPremiumPlus.descuentoAnual})</span>
                   </div>
                 </div>
-                {/* ✅ CORRECCIÓN 1: Redirige a Login con el plan como destino final */}
-                <Link href={`/login?redirect=/registro/${planPremiumPlus.id}`} className="w-full md:w-auto inline-flex items-center justify-center gap-2 py-3 px-8 rounded-xl font-bold text-base transition-all bg-gold-500 hover:bg-gold-400 text-white shadow-lg">
-                  {planPremiumPlus.cta} <ArrowRight className="w-4 h-4" />
+                <Link href={`/login?redirect=/registro/${planPremiumPlus.id}`} className="w-full md:w-auto inline-flex items-center justify-center py-3 px-8 rounded-xl font-bold text-base transition-all bg-gold-500 hover:bg-gold-400 text-white shadow-lg">
+                  {planPremiumPlus.cta}
                 </Link>
               </div>
               <div className="flex-1 border-t md:border-t-0 md:border-l border-gray-200 md:pl-8 pt-6 md:pt-0">
@@ -229,7 +227,6 @@ export default function RegistroPage() {
             Únete hoy y comienza a recibir visitas de clientes potenciales en tu zona.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            {/* ✅ CORRECCIÓN 1: Redirige a Login con el plan Free como destino final */}
             <Link href="/login?redirect=/registro/free" className="px-8 py-3 bg-white text-navy-900 font-bold rounded-xl hover:bg-gray-100 transition-colors">
               Empezar gratis
             </Link>
