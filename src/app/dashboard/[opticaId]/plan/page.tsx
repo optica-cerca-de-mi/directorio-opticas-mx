@@ -42,6 +42,7 @@ export default function PlanPage() {
     billingCycle: "monthly",
     fechaVencimiento: "",
     nombre: "",
+    polizaActiva: false,
   });
 
   useEffect(() => {
@@ -56,6 +57,7 @@ export default function PlanPage() {
             billingCycle: data.billingCycle || "monthly",
             fechaVencimiento: data.fechaVencimiento || "",
             nombre: data.nombre || "",
+            polizaActiva: data.polizaActiva || false,
           });
         }
       } catch (err) {
@@ -156,6 +158,38 @@ export default function PlanPage() {
 
       {mensaje && <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-start gap-3"><CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" /><p className="text-sm font-medium text-green-900">{mensaje}</p></div>}
       {error && <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3"><AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" /><p className="text-sm font-medium text-red-900">{error}</p></div>}
+
+      {/* Banner de upsell de póliza */}
+      {!opticaData.polizaActiva && opticaData.plan !== "free" && (
+        <div className="mb-6 p-6 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-xl">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 bg-amber-500 rounded-lg flex items-center justify-center flex-shrink-0">
+              <Shield className="w-6 h-6 text-white" />
+            </div>
+            <div className="flex-1">
+              <h3 className="text-lg font-bold text-navy-900 mb-2">Evita el mantenimiento, lo hacemos por ti</h3>
+              <p className="text-sm text-gray-700 mb-3">
+                Con la Póliza de Gestión de Contenido, nosotros actualizamos tu ficha hasta 2 veces al mes: fotos, horarios, especialidades, promociones y más. Ideal si no tienes tiempo.
+              </p>
+              <div className="flex items-center gap-4">
+                <div>
+                  <p className="text-xs text-gray-600">Desde</p>
+                  <p className="text-2xl font-bold text-navy-900">$99<span className="text-sm font-normal text-gray-600">/mes</span></p>
+                </div>
+                <button
+                  onClick={() => {
+                    setMensaje("Para contratar la póliza, contacta a soporte@opticas.com o escribe al WhatsApp de atención.");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-lg transition-all shadow-md hover:shadow-lg"
+                >
+                  Contratar Póliza
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {opticaData.billingCycle === "monthly" && opticaData.plan !== "free" && (
         <div className="mb-6 p-4 bg-navy-50 border border-navy-200 rounded-lg flex items-center justify-between">
