@@ -46,15 +46,13 @@ export default function DashboardHome() {
           const data = docSnap.data();
           setOptica({ id: docSnap.id, ...data });
 
-          const planActual = data.plan || "free";
-
-          // Cargar todas las métricas en paralelo
+          // Cargar métricas reales desde el documento de la óptica
           const [k, e, o, u, s] = await Promise.all([
-            getKPIData(opticaId),
-            getEvolucionVisitas(opticaId, 30),
-            getOrigenVisitas(opticaId),
-            getUsoPlan(opticaId, planActual),
-            getEstadoFicha(opticaId),
+            getKPIData(data),
+            getEvolucionVisitas(data, 30),
+            getOrigenVisitas(data),
+            getUsoPlan(data),
+            getEstadoFicha(data),
           ]);
 
           setKpi(k);
@@ -149,13 +147,14 @@ export default function DashboardHome() {
         </div>
       )}
 
-      {/* GRID DE KPIs (OPTI RELEVANCE ENGINE) */}
-      {kpi && (
+      {/* GRID DE KPIs — TODO Fase 2: reactivar cuando exista tracking de eventos.
+          El índice de relevancia (completitud) se muestra en el centro del donut. */}
+      {false && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KPICard etiqueta="Índice de Relevancia" valor={kpi.relevanciaScore} sufijo="/100" variacion={kpi.relevanciaVariacion} icono={<Sparkles className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-amber-500 to-amber-600" subtitulo="Visibilidad en Franklin" />
-          <KPICard etiqueta="Visitas a tu ficha" valor={kpi.visitas30d} variacion={kpi.visitasVariacion} icono={<Eye className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-blue-500 to-blue-600" subtitulo="Últimos 30 días" />
-          <KPICard etiqueta="Clics en WhatsApp" valor={kpi.clicsWhatsApp30d} variacion={kpi.clicsVariacion} icono={<MessageCircle className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-green-500 to-green-600" subtitulo="Contactos directos" />
-          <KPICard etiqueta="Posición promedio" valor={`#${kpi.posicionPromedio}`} variacion={kpi.posicionVariacion} icono={<Trophy className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-purple-500 to-purple-600" invertido={true} subtitulo="En búsquedas de tu zona" />
+          <KPICard etiqueta="Índice de Relevancia" valor={kpi?.relevanciaScore || 0} sufijo="/100" variacion={kpi?.relevanciaVariacion || 0} icono={<Sparkles className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-amber-500 to-amber-600" subtitulo="Completitud de tu ficha" />
+          <KPICard etiqueta="Visitas a tu ficha" valor={kpi?.visitas30d ?? 0} variacion={kpi?.visitasVariacion ?? 0} icono={<Eye className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-blue-500 to-blue-600" subtitulo="Últimos 30 días" />
+          <KPICard etiqueta="Clics en WhatsApp" valor={kpi?.clicsWhatsApp30d ?? 0} variacion={kpi?.clicsVariacion ?? 0} icono={<MessageCircle className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-green-500 to-green-600" subtitulo="Contactos directos" />
+          <KPICard etiqueta="Posición promedio" valor={`#${kpi?.posicionPromedio ?? "-"}`} variacion={kpi?.posicionVariacion ?? 0} icono={<Trophy className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-purple-500 to-purple-600" invertido={true} subtitulo="En búsquedas de tu zona" />
         </div>
       )}
 
