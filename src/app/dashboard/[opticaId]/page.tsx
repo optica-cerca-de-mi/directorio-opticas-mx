@@ -292,7 +292,6 @@ export default function DashboardHome() {
             </div>
           )}
         </div>
-      )}
-    </div>
-  );
-}
+      </div>
+      );
+  }
