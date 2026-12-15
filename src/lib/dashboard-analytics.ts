@@ -169,33 +169,52 @@ export async function getKPIData(optica: any): Promise<KPIData> {
 export async function getPosicionFranklin(
   optica: any
 ): Promise<PosicionFranklin | null> {
-  const ciudad = optica.ciudad;
+  const ciudad = (optica.ciudad || "").trim();
   if (!ciudad) return null;
 
-  try {
-    const q = query(
-      collection(db, "opticas"),
-      where("ciudad", "==", ciudad)
-    );
-    const snap = await getDocs(q);
+  const norm = (s: string) =>
+    (s || "")
+      .toString()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
 
-    const conScore = snap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
+  try {
+    // Intento 1: query acotada por ciudad
+    const q = query(collection(db, "opticas"), where("ciudad", "==", ciudad));
+    const snap = await getDocs(q);
+    let docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+    // Intento 2 (fallback): si la query no devolvió resultados
+    // (diferencia de tildes/espacios o índice), leer la colección
+    // completa y filtrar en memoria con normalización.
+    if (docs.length === 0) {
+      const all = await getDocs(collection(db, "opticas"));
+      docs = all.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((o: any) => norm(o.ciudad) === norm(ciudad));
+    }
+
+    const conScore = docs
       .filter((o: any) => o.estado !== "inactiva" && o.estado !== "eliminada")
       .map((o: any) => calcularScoreOptica(o as Optica, {}))
       .filter((o): o is NonNullable<typeof o> => o !== null)
       .sort((a, b) => b.score - a.score);
 
     const idx = conScore.findIndex((o) => o.id === optica.id);
-    if (idx === -1) return null;
+    if (idx === -1) {
+      console.warn("[PosicionFranklin] óptica no encontrada en ranking", {
+        opticaId: optica.id,
+        ciudad,
+        totalEnCiudad: conScore.length,
+      });
+      return null;
+    }
 
-    return {
-      posicion: idx + 1,
-      total: conScore.length,
-      ciudad,
-    };
+    return { posicion: idx + 1, total: conScore.length, ciudad };
   } catch (error) {
-    console.error("Error calculando posición en Franklin:", error);
+    console.error("[PosicionFranklin] error en query:", error);
     return null;
   }
 }

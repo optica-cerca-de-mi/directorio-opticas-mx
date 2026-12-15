@@ -179,9 +179,8 @@ export default function DashboardHome() {
             subtitulo={
               posicion
                 ? "Ranking local por calidad de ficha y plan"
-                : "Agrega tu ciudad en 'Información' para ver tu posición local"
-            }
-          />
+                : "Aún no hay suficientes ópticas en tu zona para calcular tu posición"
+            }          />
         </div>
       )}
 
