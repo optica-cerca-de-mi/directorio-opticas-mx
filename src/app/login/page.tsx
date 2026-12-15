@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, onAuthStateChanged } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { esSuperAdmin } from "@/lib/roles";
@@ -23,6 +23,21 @@ function LoginContent() {
   const [aceptaTerminos, setAceptaTerminos] = useState(false);
 
   const redirect = searchParams.get("redirect") || "/dashboard";
+  const [verificandoSesion, setVerificandoSesion] = useState(true);
+
+  // Guard de sesión: si ya está autenticado, redirige directo
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        const emailSesion = user.email;
+        const destino = esSuperAdmin(emailSesion) && redirect === "/dashboard" ? "/admin" : redirect;
+        router.push(destino);
+      } else {
+        setVerificandoSesion(false);
+      }
+    });
+    return () => unsubscribe();
+  }, [redirect, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,9 +81,19 @@ function LoginContent() {
     }
   };
 
+  if (verificandoSesion) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-navy-900 via-navy-800 to-navy-900 flex items-center justify-center px-4 py-8">
+        <div className="text-center">
+          <Loader2 className="w-16 h-16 text-white animate-spin mx-auto mb-4" />
+          <p className="text-white text-lg">Verificando sesión...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-navy-900 via-navy-800 to-navy-900 flex items-center justify-center px-4 py-8">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-6 md:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-navy-900 via-navy-800 to-navy-900 flex items-center justify-center px-4 py-8">      <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-6 md:p-8">
         <div className="text-center mb-6">
           <h1 className="text-2xl md:text-3xl font-bold text-navy-900 mb-2">
             {modo === "login" ? "Iniciar sesión" : "Crear cuenta"}
