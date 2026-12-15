@@ -179,7 +179,7 @@ export default async function EspecialidadPage({
         <div className="max-w-7xl mx-auto">
           <Breadcrumbs
             items={[
-              { label: "Especialidades", href: "/" },
+              { label: "Especialidades", href: "/especialidades" },
               { label: nombreEspecialidad },
             ]}
           />
