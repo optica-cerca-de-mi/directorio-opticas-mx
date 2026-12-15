@@ -49,9 +49,18 @@ export async function GET(request: Request) {
         .replace(/^-|-$/g, ""),
     }));
 
-    return NextResponse.json(resultados);
+    return NextResponse.json(resultados, {
+      headers: {
+        'Cache-Control': 's-maxage=3600, stale-while-revalidate=86400',
+      },
+    });
   } catch (error) {
     console.error("Error al obtener especialidades:", error);
-    return NextResponse.json([], { status: 500 });
+    return NextResponse.json([], {
+      status: 500,
+      headers: {
+        'Cache-Control': 's-maxage=60, stale-while-revalidate=300',
+      },
+    });
   }
 }
