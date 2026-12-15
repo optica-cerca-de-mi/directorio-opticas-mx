@@ -215,7 +215,6 @@ export default function PlanPage() {
                   <p className="text-2xl font-bold text-navy-900">$99<span className="text-sm font-normal text-gray-600">/mes</span></p>
                 </div>
                 <button
-                <button
                   onClick={contratarPoliza}
                   disabled={contratandoPoliza}
                   className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-lg transition-all shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
