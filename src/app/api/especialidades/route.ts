@@ -4,7 +4,7 @@ import { db } from "@/lib/firebase";
 import { ESPECIALIDADES_SEO } from "@/lib/especialidades-seo";
 
 // Forzar caché en lugar de comportamiento dinámico
-export const dynamic = "force-cache";
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 export async function GET(request: Request) {
