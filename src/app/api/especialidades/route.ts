@@ -3,7 +3,8 @@ import { collection, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ESPECIALIDADES_SEO } from "@/lib/especialidades-seo";
 
-// ISR: revalidar cada 1 hora (3600 segundos)
+// Forzar caché en lugar de comportamiento dinámico
+export const dynamic = "force-cache";
 export const revalidate = 3600;
 
 export async function GET(request: Request) {
@@ -11,7 +12,6 @@ export async function GET(request: Request) {
   const query = searchParams.get("q") || "";
 
   try {
-    // Obtener todas las ópticas para extraer especialidades personalizadas únicas
     const snapshot = await getDocs(collection(db, "opticas"));
     const personalizadasSet = new Set<string>();
 
@@ -26,20 +26,17 @@ export async function GET(request: Request) {
       }
     });
 
-    // Combinar las 6 globales con las personalizadas
     const todasEspecialidades = [
       ...ESPECIALIDADES_SEO.map((e) => e.nombre),
       ...Array.from(personalizadasSet),
     ];
 
-    // Filtrar por query (búsqueda case-insensitive)
     const filtradas = query.trim()
       ? todasEspecialidades.filter((esp) =>
           esp.toLowerCase().includes(query.toLowerCase())
         )
       : todasEspecialidades.slice(0, 10);
 
-    // Normalizar a slugs
     const resultados = filtradas.slice(0, 10).map((nombre) => ({
       nombre,
       slug: nombre
@@ -52,9 +49,19 @@ export async function GET(request: Request) {
         .replace(/^-|-$/g, ""),
     }));
 
-    return NextResponse.json(resultados);
+    const response = NextResponse.json(resultados);
+    response.headers.set(
+      "Cache-Control",
+      "s-maxage=3600, stale-while-revalidate=86400"
+    );
+    return response;
   } catch (error) {
     console.error("Error al obtener especialidades:", error);
-    return NextResponse.json([], { status: 500 });
+    const response = NextResponse.json([], { status: 500 });
+    response.headers.set(
+      "Cache-Control",
+      "s-maxage=60, stale-while-revalidate=300"
+    );
+    return response;
   }
 }
