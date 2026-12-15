@@ -33,6 +33,7 @@ export default function PlanPage() {
 
   const [cargando, setCargando] = useState(true);
   const [actualizando, setActualizando] = useState(false);
+  const [contratandoPoliza, setContratandoPoliza] = useState(false);
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
   const [planSeleccionado, setPlanSeleccionado] = useState<string | null>(null);
@@ -69,6 +70,43 @@ export default function PlanPage() {
     };
     if (opticaId) cargarOptica();
   }, [opticaId]);
+
+  const contratarPoliza = async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !currentUser.email) {
+      setError("Debes iniciar sesión para contratar la póliza. Por favor, recarga la página.");
+      return;
+    }
+
+    setContratandoPoliza(true);
+    setError("");
+    try {
+      const response = await fetch("/api/checkout/poliza", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          opticaId: opticaId,
+          userEmail: currentUser.email,
+          userId: currentUser.uid,
+          billingCycle: opticaData.billingCycle,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Error al crear la sesión de pago");
+
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        throw new Error("No se recibió la URL de checkout");
+      }
+    } catch (err: any) {
+      console.error("Error en checkout de póliza:", err);
+      setError(`Error: ${err.message}`);
+    } finally {
+      setContratandoPoliza(false);
+    }
+  };
 
   const cambiarPlan = async (nuevoPlan: string, billingCycle: string) => {
     if (nuevoPlan === "free") {
@@ -177,13 +215,16 @@ export default function PlanPage() {
                   <p className="text-2xl font-bold text-navy-900">$99<span className="text-sm font-normal text-gray-600">/mes</span></p>
                 </div>
                 <button
-                  onClick={() => {
-                    setMensaje("Para contratar la póliza, contacta a soporte@opticas.com o escribe al WhatsApp de atención.");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-lg transition-all shadow-md hover:shadow-lg"
+                <button
+                  onClick={contratarPoliza}
+                  disabled={contratandoPoliza}
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-lg transition-all shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Contratar Póliza
+                  {contratandoPoliza ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> Procesando...</>
+                  ) : (
+                    <>Contratar Póliza</>
+                  )}
                 </button>
               </div>
             </div>
