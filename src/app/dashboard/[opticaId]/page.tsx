@@ -307,8 +307,10 @@ export default function DashboardHome() {
                 <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-3" />
                 <p className="text-lg font-bold text-green-900 mb-2">¡Excelente trabajo!</p>
                 <p className="text-sm text-green-700">Tu ficha está completa y optimizada. Sigue así.</p>
-              </div>
             )}
           </div>
         </div>
       )}
+    </div>
+  );
+}
