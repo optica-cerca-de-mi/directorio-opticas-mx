@@ -6,10 +6,10 @@ interface KPICardProps {
   etiqueta: string;
   valor: string | number;
   sufijo?: string;
-  variacion: number; // % o unidades
+  variacion: number | null; // null = sin histórico
   icono: React.ReactNode;
   colorIcono: string;
-  invertido?: boolean; // Si true, variación negativa es buena (ej: posición)
+  invertido?: boolean;
   subtitulo?: string;
 }
 
@@ -23,16 +23,20 @@ export default function KPICard({
   invertido = false,
   subtitulo,
 }: KPICardProps) {
-  const esPositivo = invertido ? variacion < 0 : variacion > 0;
-  const esNeutro = variacion === 0;
+  // Si variacion es null, no hay histórico
+  const sinHistorico = variacion === null;
+  const esPositivo = !sinHistorico && (invertido ? variacion! < 0 : variacion! > 0);
+  const esNeutro = !sinHistorico && variacion === 0;
 
-  const colorVariacion = esNeutro
+  const colorVariacion = sinHistorico
+    ? "text-gray-400"
+    : esNeutro
     ? "text-gray-500"
     : esPositivo
     ? "text-green-600"
     : "text-red-600";
 
-  const IconoVariacion = esNeutro ? Minus : esPositivo ? TrendingUp : TrendingDown;
+  const IconoVariacion = sinHistorico ? Minus : esNeutro ? Minus : esPositivo ? TrendingUp : TrendingDown;
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-shadow">
@@ -43,9 +47,7 @@ export default function KPICard({
         <div className={`flex items-center gap-1 text-xs font-semibold ${colorVariacion}`}>
           <IconoVariacion className="w-3 h-3" />
           <span>
-            {variacion > 0 ? "+" : ""}
-            {variacion}
-            {invertido ? "" : "%"}
+            {sinHistorico ? "Sin histórico" : `${variacion! > 0 ? "+" : ""}${variacion}${invertido ? "" : "%"}`}
           </span>
         </div>
       </div>

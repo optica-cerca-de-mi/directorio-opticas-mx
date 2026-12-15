@@ -158,19 +158,29 @@ export default function DashboardHome() {
             etiqueta="Completitud de ficha"
             valor={kpi.relevanciaScore}
             sufijo="/100"
-            variacion={0}
+            variacion={null}
             icono={<Sparkles className="w-5 h-5 text-white" />}
             colorIcono="bg-gradient-to-br from-amber-500 to-amber-600"
-            subtitulo="Qué tan completa está tu ficha"
+            subtitulo={
+              kpi.relevanciaScore < 50
+                ? "Completa fotos, descripción y horarios para subir en Franklin"
+                : kpi.relevanciaScore < 80
+                ? "Vas bien. Suma fotos y redes para llegar al 80+"
+                : "Ficha sólida. Sigue así"
+            }
           />
           <KPICard
             etiqueta="Posición en Franklin"
             valor={posicion ? `#${posicion.posicion}` : "—"}
-            sufijo={posicion ? ` de ${posicion.total} en ${posicion.ciudad}` : "Sin ciudad registrada"}
-            variacion={0}
+            sufijo={posicion ? ` de ${posicion.total} en ${posicion.ciudad}` : ""}
+            variacion={null}
             icono={<Trophy className="w-5 h-5 text-white" />}
             colorIcono="bg-gradient-to-br from-purple-500 to-purple-600"
-            subtitulo="Ranking local por calidad de ficha y plan"
+            subtitulo={
+              posicion
+                ? "Ranking local por calidad de ficha y plan"
+                : "Agrega tu ciudad en 'Información' para ver tu posición local"
+            }
           />
         </div>
       )}
