@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import {
   CalendarDays, CreditCard, Loader2, Check, AlertCircle,
   Sparkles, Eye, MessageCircle, Trophy, ArrowUpRight,
-  Image as ImageIcon, Star, Wand2
+  Image as ImageIcon, Star, Wand2, CheckCircle
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -109,6 +109,7 @@ export default function DashboardHome() {
 
   const hora = new Date().getHours();
   const saludo = hora < 12 ? "Buenos días" : hora < 18 ? "Buenas tardes" : "Buenas noches";
+
   // Precomputar acciones recomendadas (evita condiciones complejas en JSX)
   const usoBloques = usoPlan?.find(u => u.recurso === 'bloquesContenido');
   const usoFotos = usoPlan?.find(u => u.recurso === 'fotos');
@@ -233,6 +234,18 @@ export default function DashboardHome() {
             </div>
             <LineChart datos={evolucion} />
           </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-bold text-navy-900">Cómo te encuentran</h3>
+            </div>
+            <BarChart datos={origen} />
+            <div className="mt-4 pt-4 border-t border-gray-100">
+              <p className="text-[11px] text-gray-500 leading-relaxed"><strong className="text-navy-900">Tip:</strong> Las ópticas con más bloques de contenido enriquecido reciben hasta 3x más visitas desde Franklin.</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* SUGERENCIAS ACCIONABLES (DINÁMICAS) */}
       {estadoFicha && usoPlan && kpi && (
         <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
@@ -292,6 +305,7 @@ export default function DashboardHome() {
             </div>
           )}
         </div>
-      </div>
-      );
-  }
+      )}
+    </div>
+  );
+}
