@@ -219,7 +219,7 @@ export default function DashboardHome() {
               </div>
             </div>
             <div className="pt-4 border-t border-gray-100">
-              <p className="text-[11px] text-gray-500 leading-relaxed">Tu índice de relevancia determina en qué posición aparece tu óptica cuando un paciente busca en Franklin.</p>
+              <p className="text-[11px] text-gray-500 leading-relaxed">La completitud mide qué tan llena está tu ficha. Tu posición real en Franklin la ves en la tarjeta de arriba.</p>
             </div>
           </div>
 

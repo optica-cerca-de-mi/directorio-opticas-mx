@@ -38,7 +38,7 @@ export default function OptiRelevanceCard({ optica }: OptiRelevanceCardProps) {
           </div>
           <div>
             <h3 className="text-sm font-bold text-navy-900">Índice de Relevancia Franklin</h3>
-            <p className="text-xs text-gray-500">Qué tan visible eres para los pacientes</p>
+            <p className="text-xs text-gray-500">Visibilidad ponderada por contenido, reseñas y plan</p>
           </div>
         </div>
         <span className={`px-3 py-1 text-xs font-bold rounded-full border ${badgeClasses[nivel.color]}`}>
