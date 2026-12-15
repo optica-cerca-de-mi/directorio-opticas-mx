@@ -34,44 +34,142 @@ export async function POST(req: NextRequest) {
   try {
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
-      const { 
-        userId, 
-        opticaId, 
-        plan, 
+      const {
+        userId,
+        opticaId,
+        plan,
         billingCycle = 'monthly',
         incluirPoliza = 'false',
-        polizaBillingCycle = 'monthly'
+        polizaBillingCycle = 'monthly',
+        polizaOnly = 'false'
       } = session.metadata || {};
 
-      if (!opticaId || !plan) {
-        throw new Error("Faltan metadatos críticos (opticaId, plan) en la sesión de Stripe");
+      if (!opticaId) {
+        throw new Error("Falta el metadato crítico (opticaId) en la sesión de Stripe");
       }
 
-      const tienePoliza = incluirPoliza === 'true';
-      const diasPlan = billingCycle === "yearly" ? 365 : 30;
-      const fechaVencimientoPlan = new Date();
-      fechaVencimientoPlan.setDate(fechaVencimientoPlan.getDate() + diasPlan);
-
-      // 1. Actualizar la ficha de la óptica
-      const updateData: any = {
-        plan,
-        billingCycle,
-        fechaVencimiento: fechaVencimientoPlan.toISOString(),
-        estado: "activa",
-        stripeSessionId: session.id,
-        fechaUltimoPago: new Date().toISOString(),
-      };
-
-      if (tienePoliza) {
+      // ── MODO PÓLIZA SOLA ─────────────────────────────────────────────
+      if (polizaOnly === 'true') {
         const diasPoliza = polizaBillingCycle === "yearly" ? 365 : 30;
         const fechaVencimientoPoliza = new Date();
         fechaVencimientoPoliza.setDate(fechaVencimientoPoliza.getDate() + diasPoliza);
-        updateData.polizaActiva = true;
-        updateData.polizaBillingCycle = polizaBillingCycle;
-        updateData.fechaVencimientoPoliza = fechaVencimientoPoliza.toISOString();
-      }
 
-      await db.collection("opticas").doc(opticaId).update(updateData);
+        await db.collection("opticas").doc(opticaId).update({
+          polizaActiva: true,
+          polizaBillingCycle: polizaBillingCycle,
+          fechaVencimientoPoliza: fechaVencimientoPoliza.toISOString(),
+          stripeSessionId: session.id,
+          fechaUltimoPago: new Date().toISOString(),
+        });
+
+        // Registrar factura de póliza
+        const lineItems = await stripe.checkout.sessions.listLineItems(session.id);
+        const polizaItem = lineItems.data.find((item: any) =>
+          item.price?.id === process.env.STRIPE_PRICE_POLIZA_MONTHLY ||
+          item.price?.id === process.env.STRIPE_PRICE_POLIZA_YEARLY
+        );
+
+        await db.collection("facturas").add({
+          opticaId,
+          userId: userId || null,
+          stripeSessionId: session.id,
+          stripeSubscriptionId: session.subscription || null,
+          monto: polizaItem?.amount_total || session.amount_total || 0,
+          moneda: session.currency || 'mxn',
+          plan: 'poliza',
+          cicloFacturacion: polizaBillingCycle,
+          estado: 'paid',
+          tipo: 'poliza',
+          fechaPago: new Date().toISOString(),
+          fechaVencimiento: fechaVencimientoPoliza.toISOString(),
+          createdAt: new Date().toISOString(),
+        });
+
+        console.log(`Póliza sola (${polizaBillingCycle}) activada para óptica: ${opticaId}`);
+      }
+      // ── MODO PLAN (con o sin póliza) ─────────────────────────────────
+      else {
+        if (!plan) {
+          throw new Error("Falta el metadato crítico (plan) en la sesión de Stripe");
+        }
+
+        const tienePoliza = incluirPoliza === 'true';
+        const diasPlan = billingCycle === "yearly" ? 365 : 30;
+        const fechaVencimientoPlan = new Date();
+        fechaVencimientoPlan.setDate(fechaVencimientoPlan.getDate() + diasPlan);
+
+        // 1. Actualizar la ficha de la óptica
+        const updateData: any = {
+          plan,
+          billingCycle,
+          fechaVencimiento: fechaVencimientoPlan.toISOString(),
+          estado: "activa",
+          stripeSessionId: session.id,
+          fechaUltimoPago: new Date().toISOString(),
+        };
+
+        if (tienePoliza) {
+          const diasPoliza = polizaBillingCycle === "yearly" ? 365 : 30;
+          const fechaVencimientoPoliza = new Date();
+          fechaVencimientoPoliza.setDate(fechaVencimientoPoliza.getDate() + diasPoliza);
+          updateData.polizaActiva = true;
+          updateData.polizaBillingCycle = polizaBillingCycle;
+          updateData.fechaVencimientoPoliza = fechaVencimientoPoliza.toISOString();
+        }
+
+        await db.collection("opticas").doc(opticaId).update(updateData);
+
+        // 2. Registrar factura del plan
+        const planAmount = session.amount_total || 0;
+        await db.collection("facturas").add({
+          opticaId,
+          userId: userId || null,
+          stripeSessionId: session.id,
+          stripeSubscriptionId: session.subscription || null,
+          monto: planAmount,
+          moneda: session.currency || 'mxn',
+          plan,
+          cicloFacturacion: billingCycle,
+          estado: 'paid',
+          tipo: 'plan',
+          fechaPago: new Date().toISOString(),
+          fechaVencimiento: fechaVencimientoPlan.toISOString(),
+          createdAt: new Date().toISOString(),
+        });
+
+        // 3. Si incluye póliza, registrar factura separada para la póliza
+        if (tienePoliza) {
+          const lineItems = await stripe.checkout.sessions.listLineItems(session.id);
+          const polizaItem = lineItems.data.find((item: any) =>
+            item.price?.id === process.env.STRIPE_PRICE_POLIZA_MONTHLY ||
+            item.price?.id === process.env.STRIPE_PRICE_POLIZA_YEARLY
+          );
+
+          if (polizaItem) {
+            const diasPoliza = polizaBillingCycle === "yearly" ? 365 : 30;
+            const fechaVencimientoPoliza = new Date();
+            fechaVencimientoPoliza.setDate(fechaVencimientoPoliza.getDate() + diasPoliza);
+
+            await db.collection("facturas").add({
+              opticaId,
+              userId: userId || null,
+              stripeSessionId: session.id,
+              stripeSubscriptionId: session.subscription || null,
+              monto: polizaItem.amount_total || 0,
+              moneda: session.currency || 'mxn',
+              plan: 'poliza',
+              cicloFacturacion: polizaBillingCycle,
+              estado: 'paid',
+              tipo: 'poliza',
+              fechaPago: new Date().toISOString(),
+              fechaVencimiento: fechaVencimientoPoliza.toISOString(),
+              createdAt: new Date().toISOString(),
+            });
+          }
+        }
+
+        console.log(`Plan ${plan} (${billingCycle}) activado${tienePoliza ? ' + póliza' : ''} para óptica: ${opticaId}`);
+      }
 
       // 2. Registrar factura del plan
       const planAmount = session.amount_total || 0;
@@ -122,7 +220,6 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      console.log(`Plan ${plan} (${billingCycle}) activado${tienePoliza ? ' + póliza' : ''} para óptica: ${opticaId}`);
     }
 
     // 4. Marcar como procesado
