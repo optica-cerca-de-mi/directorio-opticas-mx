@@ -109,6 +109,12 @@ export default function DashboardHome() {
 
   const hora = new Date().getHours();
   const saludo = hora < 12 ? "Buenos días" : hora < 18 ? "Buenas tardes" : "Buenas noches";
+  // Precomputar acciones recomendadas (evita condiciones complejas en JSX)
+  const usoBloques = usoPlan?.find(u => u.recurso === 'bloquesContenido');
+  const usoFotos = usoPlan?.find(u => u.recurso === 'fotos');
+  const faltanBloques = usoBloques ? (usoBloques.maximo - usoBloques.usado) : 0;
+  const faltanFotos = usoFotos ? Math.min(3, usoFotos.maximo - usoFotos.usado) : 0;
+  const hayAcciones = (faltanBloques > 0) || (faltanFotos > 0) || ((estadoFicha?.porMejorar ?? 0) > 0);
 
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
@@ -241,74 +247,50 @@ export default function DashboardHome() {
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {/* Acción 1: Bloques de contenido */}
-            {usoPlan.find(u => u.recurso === 'bloquesContenido')?.usado < usoPlan.find(u => u.recurso === 'bloquesContenido')?.maximo && (
-              <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <AlertCircle className="w-4 h-4 text-amber-600" />
-                  <span className="text-xs font-bold text-amber-900">Prioridad alta</span>
-                </div>
-                <p className="text-sm text-gray-800 mb-2">
-                  Agrega {usoPlan.find(u => u.recurso === 'bloquesContenido')?.maximo - usoPlan.find(u => u.recurso === 'bloquesContenido')?.usado} bloques de contenido enriquecido
-                </p>
-                <p className="text-[11px] text-gray-600 mb-3">
-                  Mejora tu visibilidad en Franklin
-                </p>
-                <Link href={`/dashboard/${opticaId}/disenar-ficha`} className="inline-flex items-center gap-1 text-xs font-semibold text-navy-900 hover:underline">
-                  Mejorar ahora <ArrowUpRight className="w-3 h-3" />
-                </Link>
-              </div>
-            )}
 
-            {/* Acción 2: Fotos */}
-            {usoPlan.find(u => u.recurso === 'fotos')?.usado < usoPlan.find(u => u.recurso === 'fotos')?.maximo && (
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <ImageIcon className="w-4 h-4 text-blue-600" />
-                  <span className="text-xs font-bold text-blue-900">Recomendado</span>
+          {hayAcciones ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {faltanBloques > 0 && (
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                  <div className="flex items-center gap-2 mb-2">
+                    <AlertCircle className="w-4 h-4 text-amber-600" />
+                    <span className="text-xs font-bold text-amber-900">Prioridad alta</span>
+                  </div>
+                  <p className="text-sm text-gray-800 mb-2">Agrega {faltanBloques} bloques de contenido enriquecido</p>
+                  <p className="text-[11px] text-gray-600 mb-3">Mejora tu visibilidad en Franklin</p>
+                  <Link href={`/dashboard/${opticaId}/disenar-ficha`} className="inline-flex items-center gap-1 text-xs font-semibold text-navy-900 hover:underline">Mejorar ahora <ArrowUpRight className="w-3 h-3" /></Link>
                 </div>
-                <p className="text-sm text-gray-800 mb-2">
-                  Sube {Math.min(3, usoPlan.find(u => u.recurso === 'fotos')?.maximo - usoPlan.find(u => u.recurso === 'fotos')?.usado)} fotos más de tu local
-                </p>
-                <p className="text-[11px] text-gray-600 mb-3">
-                  Las fichas con más fotos reciben más clics
-                </p>
-                <Link href={`/dashboard/${opticaId}/disenar-ficha`} className="inline-flex items-center gap-1 text-xs font-semibold text-navy-900 hover:underline">
-                  Subir fotos <ArrowUpRight className="w-3 h-3" />
-                </Link>
-              </div>
-            )}
-
-            {/* Acción 3: Estado de ficha */}
-            {estadoFicha.porMejorar > 0 && (
-              <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <Check className="w-4 h-4 text-green-600" />
-                  <span className="text-xs font-bold text-green-900">En progreso</span>
+              )}
+              {faltanFotos > 0 && (
+                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="flex items-center gap-2 mb-2">
+                    <ImageIcon className="w-4 h-4 text-blue-600" />
+                    <span className="text-xs font-bold text-blue-900">Recomendado</span>
+                  </div>
+                  <p className="text-sm text-gray-800 mb-2">Sube {faltanFotos} fotos más de tu local</p>
+                  <p className="text-[11px] text-gray-600 mb-3">Las fichas con más fotos reciben más clics</p>
+                  <Link href={`/dashboard/${opticaId}/disenar-ficha`} className="inline-flex items-center gap-1 text-xs font-semibold text-navy-900 hover:underline">Subir fotos <ArrowUpRight className="w-3 h-3" /></Link>
                 </div>
-                <p className="text-sm text-gray-800 mb-2">
-                  {estadoFicha.excelente}% de tu ficha está excelente
-                </p>
-                <p className="text-[11px] text-gray-600 mb-3">
-                  Sigue mejorando para aumentar tu relevancia
-                </p>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700">
-                  Buen trabajo
-                </span>
-              </div>
-            )}
-
-            {/* Si no hay acciones pendientes */}
-            {usoPlan.find(u => u.recurso === 'bloquesContenido')?.usado >= usoPlan.find(u => u.recurso === 'bloquesContenido')?.maximo &&
-             usoPlan.find(u => u.recurso === 'fotos')?.usado >= usoPlan.find(u => u.recurso === 'fotos')?.maximo &&
-             estadoFicha.porMejorar === 0 && (
-              <div className="col-span-3 p-6 bg-green-50 border border-green-200 rounded-lg text-center">
-                <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-3" />
-                <p className="text-lg font-bold text-green-900 mb-2">¡Excelente trabajo!</p>
-                <p className="text-sm text-green-700">Tu ficha está completa y optimizada. Sigue así.</p>
-            )}
-          </div>
+              )}
+              {(estadoFicha?.porMejorar ?? 0) > 0 && (
+                <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Check className="w-4 h-4 text-green-600" />
+                    <span className="text-xs font-bold text-green-900">En progreso</span>
+                  </div>
+                  <p className="text-sm text-gray-800 mb-2">{estadoFicha.excelente}% de tu ficha está excelente</p>
+                  <p className="text-[11px] text-gray-600 mb-3">Sigue mejorando para aumentar tu relevancia</p>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700">Buen trabajo</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="p-6 bg-green-50 border border-green-200 rounded-lg text-center">
+              <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-3" />
+              <p className="text-lg font-bold text-green-900 mb-2">¡Excelente trabajo!</p>
+              <p className="text-sm text-green-700">Tu ficha está completa y optimizada. Sigue así.</p>
+            </div>
+          )}
         </div>
       )}
     </div>
