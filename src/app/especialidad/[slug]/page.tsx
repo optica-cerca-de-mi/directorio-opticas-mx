@@ -15,6 +15,7 @@ import { db } from "@/lib/firebase";
 import { getEspecialidadSEO, ESPECIALIDADES_SEO } from "@/lib/especialidades-seo";
 import { estaAbiertaEn } from "@/lib/ranking-engine";
 import FooterPublico from "@/components/FooterPublico";
+import Breadcrumbs from "@/components/Breadcrumbs";
 
 interface OpticaTop {
   id: string;
