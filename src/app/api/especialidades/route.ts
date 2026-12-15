@@ -3,6 +3,9 @@ import { collection, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ESPECIALIDADES_SEO } from "@/lib/especialidades-seo";
 
+// ISR: revalidar cada 1 hora (3600 segundos)
+export const revalidate = 3600;
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const query = searchParams.get("q") || "";
@@ -34,7 +37,7 @@ export async function GET(request: Request) {
       ? todasEspecialidades.filter((esp) =>
           esp.toLowerCase().includes(query.toLowerCase())
         )
-      : todasEspecialidades.slice(0, 10); // Sin query, mostrar top 10
+      : todasEspecialidades.slice(0, 10);
 
     // Normalizar a slugs
     const resultados = filtradas.slice(0, 10).map((nombre) => ({
@@ -49,18 +52,9 @@ export async function GET(request: Request) {
         .replace(/^-|-$/g, ""),
     }));
 
-    return NextResponse.json(resultados, {
-      headers: {
-        'Cache-Control': 's-maxage=3600, stale-while-revalidate=86400',
-      },
-    });
+    return NextResponse.json(resultados);
   } catch (error) {
     console.error("Error al obtener especialidades:", error);
-    return NextResponse.json([], {
-      status: 500,
-      headers: {
-        'Cache-Control': 's-maxage=60, stale-while-revalidate=300',
-      },
-    });
+    return NextResponse.json([], { status: 500 });
   }
 }
