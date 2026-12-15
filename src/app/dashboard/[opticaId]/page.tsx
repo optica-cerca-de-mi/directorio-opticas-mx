@@ -55,7 +55,7 @@ export default function DashboardHome() {
             getOrigenVisitas(data),
             getUsoPlan(data),
             getEstadoFicha(data),
-            getPosicionFranklin(data),
+            getPosicionFranklin({ id: docSnap.id, ...data }),
           ]);
 
           setKpi(k);
