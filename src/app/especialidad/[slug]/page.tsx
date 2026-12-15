@@ -53,11 +53,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const seo = getEspecialidadSEO(slug);
+  const nombreLegible = seo?.nombre || slug.replace(/-/g, " ");
   return {
-    title: seo?.h1 || `Ópticas especializadas en ${params.slug} | La Óptica Cerca de mí`,
+    title: seo?.h1 || `Ópticas especializadas en ${nombreLegible} | La Óptica Cerca de mí`,
     description:
       seo?.metaDescription ||
-      `Encuentra ópticas especializadas en ${params.slug} en México.`,
+      `Encuentra ópticas especializadas en ${nombreLegible} en México.`,
   };
 }
 
@@ -78,6 +79,7 @@ export default async function EspecialidadPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const SITE_URL = process.env.SITE_URL || "https://directorio-opticas-mx.vercel.app";
   const seo = getEspecialidadSEO(slug);
 
   // Cargar todas las ópticas
@@ -137,8 +139,53 @@ export default async function EspecialidadPage({
 
   const nombreEspecialidad = seo?.nombre || slug.replace(/-/g, " ");
 
+  // Schema.org MedicalSpecialty para SEO (URLs dinámicas vía SITE_URL)
+  const schemaOrg = {
+    "@context": "https://schema.org",
+    "@type": "MedicalSpecialty",
+    "name": nombreEspecialidad,
+    "description": seo?.metaDescription || `Especialistas en ${nombreEspecialidad} en México`,
+    "url": `${SITE_URL}/especialidad/${slug}`,
+    "provider": top6.map((optica) => ({
+      "@type": "MedicalOrganization",
+      "name": optica.nombre,
+      "url": `${SITE_URL}/opticas/${optica.slug || optica.id}`,
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": optica.ciudad,
+        "addressRegion": optica.estado,
+        "addressCountry": "MX",
+      },
+      "aggregateRating": optica.calificacionGoogle
+        ? {
+            "@type": "AggregateRating",
+            "ratingValue": optica.calificacionGoogle,
+            "reviewCount": optica.numResenas || 0,
+          }
+        : undefined,
+    })),
+  };
+
   return (
     <main className="min-h-screen bg-gray-50">
+      {/* Schema.org JSON-LD */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaOrg) }}
+      />
+
+      {/* Breadcrumbs */}
+      <section className="bg-white border-b border-gray-200 py-4 px-4">
+        <div className="max-w-7xl mx-auto">
+          <Breadcrumbs
+            items={[
+              { label: "Especialidades", href: "/" },
+              { label: nombreEspecialidad },
+            ]}
+          />
+        </div>
+      </section>
+
       {/* Hero */}
       <section className="bg-gradient-to-br from-navy-900 via-navy-800 to-navy-900 text-white py-16 md:py-20 px-4">
         <div className="max-w-4xl mx-auto text-center">
