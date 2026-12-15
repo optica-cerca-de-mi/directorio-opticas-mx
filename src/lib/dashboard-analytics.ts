@@ -1,16 +1,22 @@
 /**
  * CAPA DE DATOS ANALÍTICOS DEL DASHBOARD
  *
- * FASE 1 (actual): los KPIs de COMPLETITUD de ficha se calculan leyendo
- * el documento real de la óptica. No se inventan números.
+ * FASE 1: los KPIs de COMPLETITUD se calculan leyendo el documento real
+ * de la óptica. La POSICIÓN en Franklin se calcula reutilizando
+ * ranking-engine.ts (fuente única de score), en un ranking local por
+ * ciudad con contexto neutro.
  *
- * FASE 2 (pendiente): las métricas de TRÁFICO (visitas, clics WhatsApp,
- * posición, evolución, origen) requieren la colección `eventos` y el
- * endpoint /api/track. Mientras no exista tracking, esas funciones
- * devuelven arrays vacíos / null y el UI las oculta.
+ * FASE 2 (pendiente): métricas de TRÁFICO (visitas, clics WhatsApp,
+ * evolución, origen) requieren la colección `eventos` y /api/track.
+ * Mientras no exista tracking, devuelven arrays vacíos / null y el UI
+ * las oculta.
  */
 
+import { collection, getDocs, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { getPlanConfig, PlanType } from "@/lib/plans-config";
+import { calcularScoreOptica } from "@/lib/ranking-engine";
+import { Optica } from "@/types/optica";
 
 export interface KPIData {
   relevanciaScore: number;
@@ -49,6 +55,12 @@ export interface EstadoFicha {
   porMejorar: number;
 }
 
+export interface PosicionFranklin {
+  posicion: number;
+  total: number;
+  ciudad: string;
+}
+
 // ─────────────────────────────────────────────────────────────────
 // HELPER: clasificación de campos de la ficha (REAL)
 // ─────────────────────────────────────────────────────────────────
@@ -59,7 +71,6 @@ function clasificarCampos(optica: any): EstadoCampo[] {
   const limites = getPlanConfig(plan).limites;
   const r: EstadoCampo[] = [];
 
-  // Descripción (solo si el plan permite escribir)
   const descLen = (optica.descripcion || "").length;
   if (limites.maxCaracteresDescripcion > 0) {
     if (descLen >= limites.maxCaracteresDescripcion * 0.5) r.push("excelente");
@@ -67,7 +78,6 @@ function clasificarCampos(optica: any): EstadoCampo[] {
     else r.push("porMejorar");
   }
 
-  // Fotos
   const fotos = (optica.fotos || []).length;
   if (limites.maxFotos > 0) {
     if (fotos >= limites.maxFotos * 0.7) r.push("excelente");
@@ -75,13 +85,11 @@ function clasificarCampos(optica: any): EstadoCampo[] {
     else r.push("porMejorar");
   }
 
-  // Especialidades generales
   const esp = (optica.especialidades || []).length;
   if (esp >= 3) r.push("excelente");
   else if (esp > 0) r.push("bueno");
   else r.push("porMejorar");
 
-  // Especialidades personalizadas
   const espP = (optica.especialidadesPersonalizadas || []).length;
   if (limites.maxEspecialidadesPersonalizadas > 0) {
     if (espP >= limites.maxEspecialidadesPersonalizadas * 0.5) r.push("excelente");
@@ -89,34 +97,26 @@ function clasificarCampos(optica: any): EstadoCampo[] {
     else r.push("porMejorar");
   }
 
-  // Teléfono
   r.push(optica.telefono ? "excelente" : "porMejorar");
-
-  // WhatsApp
   r.push(optica.whatsapp ? "excelente" : "porMejorar");
 
-  // Horarios
   const horarios = optica.horarios || [];
   const abierto = horarios.some((h: any) => !h.cerrado);
   if (abierto) r.push("excelente");
   else if (horarios.length > 0) r.push("bueno");
   else r.push("porMejorar");
 
-  // Ubicación
   if (optica.direccion && optica.ciudad) r.push("excelente");
   else if (optica.ciudad) r.push("bueno");
   else r.push("porMejorar");
 
-  // Logo
   r.push(optica.logo ? "excelente" : "porMejorar");
 
-  // Presencia digital
   const redes = [optica.facebook, optica.instagram, optica.sitioWeb].filter(Boolean).length;
   if (redes >= 2) r.push("excelente");
   else if (redes === 1) r.push("bueno");
   else r.push("porMejorar");
 
-  // Video (solo si el plan lo permite)
   const vids = (optica.videos || []).length + (optica.videoCloudinary ? 1 : 0);
   if (limites.maxVideos > 0) {
     r.push(vids > 0 ? "excelente" : "porMejorar");
@@ -158,6 +158,46 @@ export async function getKPIData(optica: any): Promise<KPIData> {
     posicionPromedio: null,
     posicionVariacion: null,
   };
+}
+
+/**
+ * Posición de la óptica entre las de su ciudad, usando el score de
+ * ranking-engine.ts (fuente única). Contexto neutro: perfil explorador,
+ * sin geolocalización. Es un ranking local de calidad de ficha + plan +
+ * calificación, no la posición exacta de cada búsqueda del paciente.
+ */
+export async function getPosicionFranklin(
+  optica: any
+): Promise<PosicionFranklin | null> {
+  const ciudad = optica.ciudad;
+  if (!ciudad) return null;
+
+  try {
+    const q = query(
+      collection(db, "opticas"),
+      where("ciudad", "==", ciudad)
+    );
+    const snap = await getDocs(q);
+
+    const conScore = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((o: any) => o.estado !== "inactiva" && o.estado !== "eliminada")
+      .map((o: any) => calcularScoreOptica(o as Optica, {}))
+      .filter((o): o is NonNullable<typeof o> => o !== null)
+      .sort((a, b) => b.score - a.score);
+
+    const idx = conScore.findIndex((o) => o.id === optica.id);
+    if (idx === -1) return null;
+
+    return {
+      posicion: idx + 1,
+      total: conScore.length,
+      ciudad,
+    };
+  } catch (error) {
+    console.error("Error calculando posición en Franklin:", error);
+    return null;
+  }
 }
 
 /** TODO Fase 2: agregar desde colección `eventos`. */

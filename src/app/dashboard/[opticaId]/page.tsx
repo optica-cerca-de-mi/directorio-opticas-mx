@@ -14,6 +14,7 @@ import { db } from "@/lib/firebase";
 // Integraciones de OptiRelevance Engine
 import {
   getKPIData, getEvolucionVisitas, getOrigenVisitas, getUsoPlan, getEstadoFicha,
+  getPosicionFranklin,
   KPIData, PuntoEvolucion, OrigenVisitas, UsoPlan, EstadoFicha,
 } from "@/lib/dashboard-analytics";
 import KPICard from "@/components/dashboard/KPICard";
@@ -35,6 +36,7 @@ export default function DashboardHome() {
   const [origen, setOrigen] = useState<OrigenVisitas[]>([]);
   const [usoPlan, setUsoPlan] = useState<UsoPlan[]>([]);
   const [estadoFicha, setEstadoFicha] = useState<EstadoFicha | null>(null);
+  const [posicion, setPosicion] = useState<{ posicion: number; total: number; ciudad: string } | null>(null);
 
   useEffect(() => {
     const cargarDatos = async () => {
@@ -47,12 +49,13 @@ export default function DashboardHome() {
           setOptica({ id: docSnap.id, ...data });
 
           // Cargar métricas reales desde el documento de la óptica
-          const [k, e, o, u, s] = await Promise.all([
+          const [k, e, o, u, s, p] = await Promise.all([
             getKPIData(data),
             getEvolucionVisitas(data, 30),
             getOrigenVisitas(data),
             getUsoPlan(data),
             getEstadoFicha(data),
+            getPosicionFranklin(data),
           ]);
 
           setKpi(k);
@@ -60,6 +63,7 @@ export default function DashboardHome() {
           setOrigen(o);
           setUsoPlan(u);
           setEstadoFicha(s);
+          setPosicion(p);
         }
       } catch (error) {
         console.error("Error al cargar el dashboard:", error);
@@ -147,14 +151,27 @@ export default function DashboardHome() {
         </div>
       )}
 
-      {/* GRID DE KPIs — TODO Fase 2: reactivar cuando exista tracking de eventos.
-          El índice de relevancia (completitud) se muestra en el centro del donut. */}
-      {false && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KPICard etiqueta="Índice de Relevancia" valor={kpi?.relevanciaScore || 0} sufijo="/100" variacion={kpi?.relevanciaVariacion || 0} icono={<Sparkles className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-amber-500 to-amber-600" subtitulo="Completitud de tu ficha" />
-          <KPICard etiqueta="Visitas a tu ficha" valor={kpi?.visitas30d ?? 0} variacion={kpi?.visitasVariacion ?? 0} icono={<Eye className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-blue-500 to-blue-600" subtitulo="Últimos 30 días" />
-          <KPICard etiqueta="Clics en WhatsApp" valor={kpi?.clicsWhatsApp30d ?? 0} variacion={kpi?.clicsVariacion ?? 0} icono={<MessageCircle className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-green-500 to-green-600" subtitulo="Contactos directos" />
-          <KPICard etiqueta="Posición promedio" valor={`#${kpi?.posicionPromedio ?? "-"}`} variacion={kpi?.posicionVariacion ?? 0} icono={<Trophy className="w-5 h-5 text-white" />} colorIcono="bg-gradient-to-br from-purple-500 to-purple-600" invertido={true} subtitulo="En búsquedas de tu zona" />
+      {/* GRID DE KPIs — Completitud (real) + Posición Franklin (ranking local) */}
+      {kpi && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <KPICard
+            etiqueta="Completitud de ficha"
+            valor={kpi.relevanciaScore}
+            sufijo="/100"
+            variacion={0}
+            icono={<Sparkles className="w-5 h-5 text-white" />}
+            colorIcono="bg-gradient-to-br from-amber-500 to-amber-600"
+            subtitulo="Qué tan completa está tu ficha"
+          />
+          <KPICard
+            etiqueta="Posición en Franklin"
+            valor={posicion ? `#${posicion.posicion}` : "—"}
+            sufijo={posicion ? ` de ${posicion.total} en ${posicion.ciudad}` : "Sin ciudad registrada"}
+            variacion={0}
+            icono={<Trophy className="w-5 h-5 text-white" />}
+            colorIcono="bg-gradient-to-br from-purple-500 to-purple-600"
+            subtitulo="Ranking local por calidad de ficha y plan"
+          />
         </div>
       )}
 
